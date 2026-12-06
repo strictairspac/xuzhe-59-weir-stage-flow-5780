@@ -2,11 +2,13 @@
 import { computed, ref } from 'vue'
 import { meta } from '../core/workspace'
 import { controls, scenarios } from '../domain/controls'
+import { visibleResult } from '../domain/quiz'
 import { useWorkspace, workspace } from '../store'
 import FieldInput from '../components/FieldInput.vue'
 import ResultPanel from '../components/ResultPanel.vue'
 import ScenarioPicker from '../components/ScenarioPicker.vue'
 import SectionHead from '../components/SectionHead.vue'
+import PeakQuiz from '../components/PeakQuiz.vue'
 
 const app = useWorkspace()
 const scenarioIndex = ref(0)
@@ -14,6 +16,7 @@ const values = ref({ ...scenarios[0].values })
 const excluded = ref<string[]>([])
 const error = ref('')
 const run = computed(() => app.state.runs[0])
+const shownResult = computed(() => (run.value ? visibleResult(app.state.quiz, run.value) : undefined))
 function choose(index: number) {
   scenarioIndex.value = index
   values.value = { ...scenarios[index].values }
@@ -22,15 +25,25 @@ function choose(index: number) {
 function toggle(id: string) {
   excluded.value = excluded.value.includes(id) ? excluded.value.filter(value => value !== id) : [...excluded.value, id]
 }
-function submit() {
+/** 用当前方案与勾选记录运行演算，返回错误文案（空串表示成功）。 */
+function runCurrent(): string {
   const selected = app.state.items.filter(item => !excluded.value.includes(item.id)).map(item => item.id)
-  error.value = workspace.run(values.value, scenarios[scenarioIndex.value].name, selected)
+  return workspace.run(values.value, scenarios[scenarioIndex.value].name, selected)
+}
+/** 课堂标准演练：切到三角板小流量对照（累计 268.6 L）后立即演算。 */
+function runCanonical(): string {
+  choose(1)
+  return runCurrent()
+}
+function submit() {
+  error.value = runCurrent()
 }
 </script>
 
 <template>
   <main>
-    <SectionHead :title="meta.modules[2]" hint="选择方案与输入记录，生成可以复核的结果。" />
+    <SectionHead :title="meta.modules[2]" hint="选择方案与输入记录，生成可以复核的结果；并在本页定下峰值竞猜的揭晓时机。" />
+    <PeakQuiz :run-current="runCurrent" :run-canonical="runCanonical" />
     <div class="work-grid">
       <form class="panel" novalidate @submit.prevent="submit">
         <h2>演算方案</h2><ScenarioPicker :active="scenarioIndex" @choose="choose" />
@@ -46,7 +59,7 @@ function submit() {
         </div>
         <p v-if="error" class="feedback" role="alert">{{ error }}</p>
       </form>
-      <ResultPanel v-if="run" :result="run.result" />
+      <ResultPanel v-if="shownResult" :result="shownResult" />
       <section v-else class="panel"><h2>等待演算</h2><p>{{ meta.method }}</p></section>
     </div>
   </main>

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { exportHandoff } from '../core/exports'
 import { meta, rowTime } from '../core/workspace'
+import { visibleResult } from '../domain/quiz'
 import { useWorkspace, workspace } from '../store'
 import ResultPanel from '../components/ResultPanel.vue'
 import SectionHead from '../components/SectionHead.vue'
@@ -12,6 +13,7 @@ const note = ref('')
 const error = ref('')
 const run = computed(() => app.state.runs.find(row => row.id === selected.value) ?? app.state.runs[0])
 const signed = computed(() => app.state.handoffs.find(item => item.runId === run.value?.id))
+const shownResult = computed(() => (run.value ? visibleResult(app.state.quiz, run.value) : undefined))
 function choose(id: string) {
   selected.value = id
   note.value = ''
@@ -41,7 +43,7 @@ function choose(id: string) {
           <p v-if="!signed && app.state.role !== 'reviewer'">请切换到复核员签发。</p>
         </section>
       </div>
-      <ResultPanel :result="run.result" />
+      <ResultPanel v-if="shownResult" :result="shownResult" />
     </div>
     <section v-else class="empty">暂无结果。<RouterLink class="app-link" to="/workbench">前往{{ meta.modules[2] }}</RouterLink></section>
   </main>

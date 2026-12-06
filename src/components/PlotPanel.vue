@@ -41,11 +41,15 @@ const rows = computed(() => {
         :points="path.points.map(point => point.join(',')).join(' ')" />
     </svg>
     <p v-if="!plot.marks.length && !plot.layout">当前输入没有可绘制的数据。</p>
-    <ol class="plot-list"><li v-for="(mark, index) in rows" :key="index" class="plot-row">
+    <ol class="plot-list"><li v-for="(mark, index) in rows" :key="index" class="plot-row" :class="{ 'is-masked': plot.masked }">
       <span :title="mark.title">{{ mark.label }}</span>
-      <span class="track" aria-hidden="true"><span class="track-fill" :style="mark.fill" /><span v-if="mark.limitStyle" class="track-limit" :style="mark.limitStyle" /></span>
-      <output>{{ numberLabel(mark.value) }}</output>
+      <span class="track" aria-hidden="true">
+        <span v-if="plot.masked" class="track-mask" />
+        <template v-else><span class="track-fill" :style="mark.fill" /><span v-if="mark.limitStyle" class="track-limit" :style="mark.limitStyle" /></template>
+      </span>
+      <output>{{ plot.masked ? '•••' : numberLabel(mark.value) }}</output>
     </li></ol>
-    <small v-if="plot.marks.length > 12">展示前 12 项，完整发现见下方和导出文件。</small>
+    <small v-if="plot.masked">峰值答案揭晓前，各时点流量数值与曲线幅值一并保密。</small>
+    <small v-else-if="plot.marks.length > 12">展示前 12 项，完整发现见下方和导出文件。</small>
   </figure>
 </template>
